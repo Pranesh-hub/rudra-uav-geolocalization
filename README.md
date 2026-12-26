@@ -7,8 +7,11 @@ for the ideaForge problem statement at Inter IIT Tech Meet 15.0.
 (pre-built TensorRT plans, memory-safe serving of large maps). Authors in the original history: Soumya Jhunjhunwala (most of the code), Shrey,
 Anant Aggarwal, Vendetta675, Aryaman Das, Aashutosh Kushwaha and Pranesh S.
 
-**Not included:** ideaForge's images, maps and anything derived from them (`geoloc/synth/style_d1/`), the model weights, the pre-built
-TensorRT plans and the benchmark result rows. The code is here to be read: the full pipeline does not run from this repository alone.
+**Not included:** ideaForge's images, maps and anything derived from them (`geoloc/synth/style_d1/`), the model weights and the pre-built
+TensorRT plans. The code is here to be read: the full pipeline does not run from this repository alone.
+
+**Results:** one row per full run on the 500 real Pokhran frames in [`results/runs`](results/runs), up to 4710 of 5000 points with no wrong
+answer (`rudra_v6`, laptop GPU). Label of all rows: fitted on evaluation frames.
 
 `geoloc/verify/xoftr_net.py` is adapted from [XoFTR](https://github.com/OnderT/XoFTR) (Apache-2.0).
 

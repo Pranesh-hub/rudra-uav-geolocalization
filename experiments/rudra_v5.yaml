@@ -1,0 +1,59 @@
+# rudra_v5 (2026-12-03): rudra_v4_pokhran500 + the 15W speed work done on the Jetson (Shrey, code folder code_opt23 on f52da00), brought over
+#   unchanged as the experiment rudra_v4_final_opt. Same answer config as rudra_v4 (re-rank 1/1 zncc, render match, DEM in the PnP, V7 alone,
+#   f 0.985, consensus cap 18 s); the added keys are below the "speed" comment. Code changes that come with it (same commit):
+#   coarse FFT search on the GPU (geoloc/coarse/gpu_search.py), coarser feature grids in RAM (geoloc/serve/ramgrids.py), the map file in RAM,
+#   verify prefetch (CPU preparation during the GPU match), XoFTR query-backbone cache and chunked mask, region reads in the re-rank,
+#   serve HARD_S 29.0 -> 27.5 s (geoloc/serve/server.py), verify.stop_if_verified_margin_s, coarse.query.max_cells (centre crop).
+# The run used these environment variables (not config keys; set them for a comparable run):
+#   UAVLOC_GPUCELLS=1 UAVLOC_PREAD_THREADS=4 UAVLOC_RERANK_REGION_READ=1 UAVLOC_RERANK_READ_THREADS=4 UAVLOC_NORM_POOL=1
+# Result as rudra_v4_final_opt, Jetson Orin NX 15W, shipped deadlines, 500 real Pokhran frames (run f0c293, row on the Jetson only):
+#   4689 points, 490 answered, 0 wrong, median 9.42 s, max 28.19 s, 0 frames over 30 s (n=500).
+#   rudra_v4_pokhran500 (laptop, a7c95e): 4650, 489, 0, median 2.97 s (n=500); 16 frames score differently (12 better, 4 worse).
+# Label: fitted on evaluation frames (as rudra_v4: f 0.985 refit on Pokhran frames; the speed keys were chosen on dev, sample and synthetic sets).
+name: rudra_v5
+owner: Shrey
+dataset: ideaforge_high_clean_w1x
+frames: all
+changes:                            # = experiments/rudra_v1_safe.yaml with the two re-rank keys marked NEW
+  coarse.levels_m: [8, 16, 32, 64]
+  verify.gsd_mode: floor
+  map_prep.serve_overview_factors: [2, 4, 8, 16]
+  coarse.rerank.descriptor: cfog+mind                       # three-way re-rank (pprime_clean_w1x_v7: mind)
+  coarse.rerank.mind: {alpha: 1.0, radius: 1, sigma: 1.0}   # NEW alpha_mind 1.0 (rudra_v3: 2.0)
+  coarse.cfog.alpha: 1.0                                    # NEW alpha_cfog 1.0 (rudra_v3: 0.5)
+  coarse.rerank.score: zncc                                 # NEW zero-mean NCC for BOTH CFOG and MIND (rudra_v3: CFOG only)
+  coarse.high_alt_nms: {above_m: 1200, radius_frac: 0.1, k: 200}
+  verify.high_alt: {above_m: 600, gsd_mode: adaptive}
+  verify.very_high_alt: {above_m: 2000, max_upsample: 0.7}
+  verify.engine: trt
+  verify.top_k: 15
+  coarse.nms.top_k: 40
+  # the answer gate: the Venn-Abers V7 alone (geoloc/serve/va.py, docs/RUDRA_PIPELINE.md)
+  decide.gate2: {enabled: false}    # va_gate refuses to run together with gate2 / high_alt_min_conf
+  decide.va_gate: {enabled: true, file: gate_v7.joblib, on_load_error: base_gate}   # from rudra_v1_safe: on_load_error
+  decide.min_candidates_checked: 1
+  decide.require_verified: true      # from rudra_v1_safe
+  # the precision chain (geoloc/verify/precision.py)
+  fine.pnp: {refine: {huber_px: 1.5, rounds: 2, reselect_px: 3.0, max_move_sigma: 0.5, weights: conf}}
+  verify.recentre: {max_shift_frac: 0.2, rule: keep_better}
+  verify.consensus: {passes: 3, offset_frac: 0.1, scales: [0.95, 1.05], max_elapsed_s: 18.0}
+  serve.camera_f_scale: 0.985        # NOT CLEAN: a label-free refit on Pokhran frames
+  verify.render_match: {mode: best}  # geoloc/verify/render_match.py
+  verify.xoftr.coarse_thr: 0.1       # chosen on the tile benchmark (d1 + synthetic tiles); the matcher default is 0.3
+  # NEW the GLO-30 DEM heights in the PnP solves only (PR #62 / #63; as in experiments/rudra_v2_dem.yaml)
+  # NEW (this port): our coarse-stage speed options; answers should not change
+  coarse.search.backend: fft_gpu
+  coarse.search.skip_outside_disc: true
+  serve.features_ram: true
+  serve.ram_min_cell_m: 32.0          # 16 m level is read with pread (4 threads), not held in RAM: needed for a 100 x 100 km map
+  serve.ram_whiten: true
+  verify.stop_if_verified_margin_s: 6.0   # Nano nano-t8k-best-hardened value (approved 2026-12-02); HARD_S 27.5 is in serve/server.py
+  coarse.query.max_cells: 95              # centre crop of oversize canvases (syn_crop95: max 22 s vs 75 s tiled)
+  serve.early_prep: true
+  # DEM heights in the PnP solves only, as rudra_v4.yaml (main): raster built from GLO-30 N26 + N27 E071 with scripts/ops/prepare_dem_pokhran.py
+  geometry.height: dem_agl
+  geometry.dem: data/processed/dem/pokhran_glo30_utm.tif
+  geometry.dem_scope: pnp
+  verify.polarity: hint
+  serve.preload_maps: true
+  coarse.high_alt: {above_m: 1000, max_batch: 4, rotation: {max_deg: 0, step_deg: 2}}

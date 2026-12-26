@@ -1,0 +1,5 @@
+# Reviewed false positives of the deny-list scan (scripts/build_submission.py check): "<file sha256> <exact matched text>  # why".
+# An entry applies only to the file with that sha256 and only to that exact text; a changed file is scanned again in full.
+# Add a line only after looking at the match inside its file.
+b438b60c64e2fa1a722258bf5c8783f854434030a2db46aeed59e8c2cae70738 w@v.rL  # gate_v7.joblib: random bytes of pickled float arrays match the e-mail pattern
+5ad6d23c3e9473697b4943963894c66a2aba865fe29ccd1f4950daa576c5ae42 0q-K@tq.QK  # lwir_gen/rgb2lwir_r7_fp32.pt (data.pkl): pickle opcodes around a tensor key match the e-mail pattern

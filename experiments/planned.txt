@@ -1,0 +1,8 @@
+# experiments without a committed non-smoke row yet (bench.sharing.ci_check); remove the line when its row is committed
+rudra_v1_rr_zncc   # laptop (TensorRT) run not done yet; its Kaggle copy kg_rudra_v1_rr_zncc (PyTorch engines) has row 399c63
+rudra_v1_rr_zncc_rm   # rudra_v1_rr_zncc + coarse.rerank.render_match (CFOG and MIND); laptop (TensorRT) run not done yet; its Kaggle copy kg_rudra_v1_rr_zncc_rm (PyTorch engines) has row 75b479
+rudra_v3   # rudra_v1_safe + CFOG-only zncc, alpha_cfog 0.5; measured on 378 dev frames as ours_v1_dev (90.85, 0 wrong, stand-in V7); no row under this name yet
+rudra_v4   # rudra_v3 + weights 1/1, NCC for both, GLO-30 DEM in the PnP solves only; measured on 378 dev frames as abl_alpha_1_1_zncc_both_dem (93.54, 0 wrong, stand-in V7); no row under this name yet
+rudra_v5   # rudra_v4_pokhran500 + the Jetson 15W speed work (Shrey, rudra_v4_final_opt): Jetson run f0c293 4689 / 490 / 0, max 28.19 s (n=500); no laptop row yet
+rudra_v6_cloudmask2000   # rudra_v6_cloudmask with serve.cloud_mask.min_alt_m 2000; laptop run pending
+rudra_v7   # rudra_v6 + the 4-Dec optimisation (fast gate, stats cache, sync guard) + the cloud mask from 2000 m AGL; no run of this package yet

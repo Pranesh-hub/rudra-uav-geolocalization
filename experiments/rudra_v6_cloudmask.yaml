@@ -1,0 +1,56 @@
+# rudra_v6_cloudmask (2026-12-05): rudra_v6 + the cloud mask (geoloc/clouds.py, serve.cloud_mask). Cold cloud regions of the raw frame
+#   (an upper-envelope ground fit, deficit >= 450 counts at the core, grown to 250 counts, nothing below 500 m AGL) are left out of the valid
+#   area of the normalised frame (coarse, CFOG / MIND re-rank, verify) and of render match. Everything else is rudra_v6, key for key.
+# Settings chosen by eye on contact sheets of 13 cloudy + 14 clear real Pokhran frames (scripts/cloud_preview.py): NOT CLEAN (tuned on
+#   evaluation frames). On the 500 real frames the mask is non-empty on 12 frames (10 cloudy, 2 clear ones at 4-5 %); the other 488 frames get
+#   no mask, and with no mask the pipeline is bit-identical to rudra_v6 (tests/test_clouds.py).
+# Compare with the rudra_v6 row of the same laptop (mask off); goal: 0 wrong, points not lower, the 488 unmasked frames unchanged.
+name: rudra_v6_cloudmask
+owner: Soumya Jhunjhunwala
+dataset: ideaforge_high_clean_w1x
+frames: all
+changes:                            # = experiments/rudra_v6.yaml + the last key
+  coarse.levels_m: [8, 16, 32, 64]
+  verify.gsd_mode: floor
+  map_prep.serve_overview_factors: [2, 4, 8, 16]
+  coarse.rerank.descriptor: cfog+mind                       # three-way re-rank (pprime_clean_w1x_v7: mind)
+  coarse.rerank.mind: {alpha: 1.0, radius: 1, sigma: 1.0}   # NEW alpha_mind 1.0 (rudra_v3: 2.0)
+  coarse.cfog.alpha: 1.0                                    # NEW alpha_cfog 1.0 (rudra_v3: 0.5)
+  coarse.rerank.score: zncc                                 # NEW zero-mean NCC for BOTH CFOG and MIND (rudra_v3: CFOG only)
+  coarse.high_alt_nms: {above_m: 1200, radius_frac: 0.1, k: 200}
+  verify.high_alt: {above_m: 600, gsd_mode: adaptive}
+  verify.very_high_alt: {above_m: 2000, max_upsample: 0.7}
+  verify.engine: trt
+  verify.top_k: 15
+  coarse.nms.top_k: 40
+  # the answer gate: the Venn-Abers V7 alone (geoloc/serve/va.py, docs/RUDRA_PIPELINE.md)
+  decide.gate2: {enabled: false}    # va_gate refuses to run together with gate2 / high_alt_min_conf
+  decide.va_gate: {enabled: true, file: gate_v7.joblib, on_load_error: base_gate}   # from rudra_v1_safe: on_load_error
+  decide.min_candidates_checked: 1
+  decide.require_verified: true      # from rudra_v1_safe
+  # the precision chain (geoloc/verify/precision.py)
+  fine.pnp: {refine: {huber_px: 1.5, rounds: 2, reselect_px: 3.0, max_move_sigma: 0.5, weights: conf}}
+  verify.recentre: {max_shift_frac: 0.2, rule: keep_better}
+  verify.consensus: {passes: 3, offset_frac: 0.1, scales: [0.95, 1.05], max_elapsed_s: 18.0}
+  serve.camera_f_scale: 0.985        # NOT CLEAN: a label-free refit on Pokhran frames
+  verify.render_match: {mode: best}  # geoloc/verify/render_match.py
+  verify.xoftr.coarse_thr: 0.1       # chosen on the tile benchmark (d1 + synthetic tiles); the matcher default is 0.3
+  # NEW the GLO-30 DEM heights in the PnP solves only (PR #62 / #63; as in experiments/rudra_v2_dem.yaml)
+  # NEW (this port): our coarse-stage speed options; answers should not change
+  coarse.search.backend: fft_gpu
+  coarse.search.skip_outside_disc: true
+  serve.features_ram: true
+  serve.ram_min_cell_m: 32.0          # 16 m level is read with pread (4 threads), not held in RAM: needed for a 100 x 100 km map
+  serve.ram_whiten: true
+  verify.stop_if_verified_margin_s: 6.0   # Nano nano-t8k-best-hardened value (approved 2026-12-02); HARD_S 27.5 is in serve/server.py
+  coarse.query.max_cells: 95              # centre crop of oversize canvases (syn_crop95: max 22 s vs 75 s tiled)
+  serve.early_prep: true
+  # DEM heights in the PnP solves only, as rudra_v4.yaml (main): raster built from GLO-30 N26 + N27 E071 with scripts/ops/prepare_dem_pokhran.py
+  geometry.height: dem_agl
+  geometry.dem: data/processed/dem/pokhran_glo30_utm.tif
+  geometry.dem_scope: pnp
+  verify.polarity: hint
+  serve.preload_maps: true
+  coarse.high_alt: {above_m: 1000, max_batch: 4, rotation: {max_deg: 0, step_deg: 2}, centre: footprint}   # NEW (v6): canvas centred on the footprint's box above 1000 m
+  coarse.low_alt: {below_m: 1000, fill: attnmask, polarity: normal}   # NEW (v6): attention-mask fill, one polarity below 1000 m (needs UAVLOC_PACKED=1)
+  serve.cloud_mask.enabled: true      # NEW: the cloud mask (geoloc/clouds.py); thresholds as configs/serve/r3.yaml

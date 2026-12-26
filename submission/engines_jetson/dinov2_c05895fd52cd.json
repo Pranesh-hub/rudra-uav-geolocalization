@@ -1,0 +1,19 @@
+{
+  "profile": {
+    "batch": [
+      1,
+      5,
+      16
+    ],
+    "n": [
+      17,
+      27,
+      125
+    ]
+  },
+  "fp16": true,
+  "tensorrt": "10.3.0",
+  "onnx": "dinov2_blocks.onnx",
+  "dim": 384,
+  "n_extra": 5
+}

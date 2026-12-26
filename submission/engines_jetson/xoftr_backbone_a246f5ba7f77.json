@@ -1,0 +1,30 @@
+{
+  "shapes": {
+    "image": [
+      [
+        1,
+        1,
+        64,
+        64
+      ],
+      [
+        1,
+        1,
+        416,
+        416
+      ],
+      [
+        1,
+        1,
+        1024,
+        1024
+      ]
+    ]
+  },
+  "fp16": true,
+  "tf32": true,
+  "tf32_flag_default": true,
+  "tf32_flag_built_with": true,
+  "tensorrt": "10.3.0",
+  "onnx": "xoftr_backbone.onnx"
+}
